@@ -1,131 +1,207 @@
-import React from 'react';
-import { HardHat, Wrench, Zap, Ruler, Shield, Thermometer } from 'lucide-react';
+
+
+import React, { useState, useEffect, useRef } from 'react';
+import { HardHat, Wrench, Zap, Ruler, Shield, Thermometer, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const TechTeam = () => {
-  const members = [
-    {
-      name: "David Thompson",
-      role: "Senior Project Manager",
-      icon: <HardHat size={18} />,
-      exp: "15+",
-      skills: ["Project Planning", "Budgeting"],
-      certs: ["PMP", "LEED AP"],
-      img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=150&h=150"
-    },
-    {
-      name: "Lisa Wong",
-      role: "Sustainable Design",
-      icon: <Ruler size={18} />,
-      exp: "18+ years",
-      special: "Sustainable Design",
-      skills: ["Architectural Design", "Green Building"],
-      certs: ["AIA", "LEED AP BD+C"],
-      img: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&q=80&w=150&h=150"
-    },
-    {
-      name: "Robert Garcia",
-      role: "Senior Civil Engineer",
-      icon: <Wrench size={18} />,
-      exp: "20+ years",
-      special: "Structural Analysis",
-      skills: ["Structural Analysis", "Quality Control"],
-      certs: ["PE", "SE"],
-      img: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=150&h=150"
-    },
-    {
-      name: "Amanda Foster",
-      role: "Electrical Supervisor",
-      icon: <Zap size={18} />,
-      exp: "12+ years",
-      skills: ["Power Systems", "Smart Building"],
-      certs: ["Master Electrician", "NECA"],
-      img: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=150&h=150"
-    },
-    {
-      name: "Carlos Mendez",
-      role: "Safety Director",
-      icon: <Shield size={18} />,
-      exp: "15+ years",
-      special: "Occupational Safety",
-      skills: ["Safety Training", "OSHA Compliance"],
-      certs: ["CSP", "OHST"],
-      img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=150&h=150"
-    },
-    {
-      name: "Jennifer Kim",
-      role: "Material Testing",
-      icon: <Thermometer size={18} />,
-      exp: "10+ years",
-      skills: ["Quality Assurance", "Testing Protocols"],
-      certs: ["CQM", "ASQ CQT"],
-      img: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=150&h=150"
+  const [teamMembers, setTeamMembers] = useState([]);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const sliderRef = useRef(null);
+  const animationRef = useRef(null);
+
+  // Fetch live team members from the database
+  useEffect(() => {
+    const fetchTeam = async () => {
+      try {
+        const response = await fetch('http://localhost:5000/team');
+        if (response.ok) {
+          const data = await response.json();
+          setTeamMembers(data);
+        }
+      } catch (error) {
+        console.error('Error fetching team:', error);
+      }
+    };
+
+    fetchTeam();
+  }, []);
+
+  // CONTINUOUS INFINITE SCROLL LOGIC
+  useEffect(() => {
+    const slider = sliderRef.current;
+    if (!slider || isHovered || teamMembers.length === 0) return;
+
+    const scrollSpeed = 0.8; // Slightly slower for reading text on cards
+
+    const step = () => {
+      if (slider) {
+        slider.scrollLeft += scrollSpeed;
+        if (slider.scrollLeft >= slider.scrollWidth / 3) {
+          slider.scrollLeft = 0;
+        }
+      }
+      animationRef.current = requestAnimationFrame(step);
+    };
+
+    animationRef.current = requestAnimationFrame(step);
+
+    return () => cancelAnimationFrame(animationRef.current);
+  }, [isHovered, teamMembers.length]);
+
+  const getImageUrl = (imagePath) => {
+    if (!imagePath) return 'https://via.placeholder.com/150?text=No+Image';
+    const cleanPath = imagePath.replace(/\\/g, '/');
+    return `http://localhost:5000/${cleanPath}`;
+  };
+
+  const renderIcon = (type) => {
+    switch(type) {
+      case 'HardHat': return <HardHat size={20} />;
+      case 'Ruler': return <Ruler size={20} />;
+      case 'Wrench': return <Wrench size={20} />;
+      case 'Zap': return <Zap size={20} />;
+      case 'Shield': return <Shield size={20} />;
+      case 'Thermometer': return <Thermometer size={20} />;
+      default: return <HardHat size={20} />;
     }
-  ];
+  };
+
+  const scroll = (direction) => {
+    if (sliderRef.current) {
+      const scrollAmount = 350; 
+      const scrollTo = direction === 'left' ? sliderRef.current.scrollLeft - scrollAmount : sliderRef.current.scrollLeft + scrollAmount;
+      sliderRef.current.scrollTo({ left: scrollTo, behavior: 'smooth' });
+    }
+  };
+
+  // Duplicate array 3 times for seamless infinite scroll
+  const infiniteTeam = [...teamMembers, ...teamMembers, ...teamMembers];
 
   return (
-    <section className="py-20 px-6 bg-[#FAFAFA]">
+    <section className="py-24 px-6 bg-[#FAFAFA] relative overflow-hidden">
+      
+      <style>{`
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
+
       <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-black text-[#001D3D] mb-4">Technical Excellence Team</h2>
-          <p className="text-gray-500 max-w-2xl mx-auto">Our specialized technical professionals bring deep expertise and innovation to every aspect of the construction process.</p>
+        
+        {/* Header & Controls */}
+        <div className="flex flex-col md:flex-row justify-between items-end mb-14 gap-6">
+          <div className="max-w-2xl">
+            <h2 className="text-4xl md:text-5xl font-black text-[#001D3D] mb-4 tracking-tight">Technical Excellence Team</h2>
+            <p className="text-gray-500 text-base leading-relaxed">
+              Our specialized technical professionals bring deep expertise and innovation to every aspect of the construction process.
+            </p>
+          </div>
+          
+         
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {members.map((m, i) => (
-            <div key={i} className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 relative group hover:shadow-md transition-all">
-              
-              <div className="absolute top-6 right-6 bg-[#FFB800] p-2 rounded-lg text-black">
-                {m.icon}
-              </div>
+        {/* SLIDER WRAPPER (WITH FADE MASKS) */}
+        <div 
+          className="relative w-full"
+          style={{
+            WebkitMaskImage: 'linear-gradient(to right, transparent, black 100px, black calc(100% - 100px), transparent)',
+            maskImage: 'linear-gradient(to right, transparent, black 100px, black calc(100% - 100px), transparent)'
+          }}
+        >
+          <div 
+            ref={sliderRef}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+            className="flex overflow-x-auto gap-6 pb-12 pt-4 hide-scrollbar"
+          >
+            {teamMembers.length === 0 && (
+              <div className="w-full text-center py-20 text-gray-400 font-medium">Loading team members...</div>
+            )}
 
-              <div className="flex items-center gap-4 mb-6">
-                <img src={m.img} alt={m.name} className="w-16 h-16 rounded-full object-cover border-2 border-gray-50" />
-                <div>
-                  <h4 className="font-bold text-[#001D3D] text-lg leading-tight">{m.name}</h4>
-                  <p className="text-[#FFB800] text-sm font-semibold">{m.role}</p>
+            {infiniteTeam.map((m, index) => (
+              <div 
+                key={index} 
+                // Professional Profile Card Design
+                className="w-[320px] h-[480px] flex-shrink-0 bg-white rounded-3xl overflow-hidden border border-gray-100 shadow-md hover:shadow-xl transition-all duration-300 group flex flex-col relative transform hover:-translate-y-2"
+              >
+                
+                {/* Top Banner */}
+                <div className="h-28 bg-[#001D3D] w-full relative">
+                  {/* Faded Background Pattern (Optional subtle touch) */}
+                  <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+                  
+                  {/* Icon in top right */}
+                  <div className="absolute top-4 right-4 text-[#FFB800] opacity-70 group-hover:opacity-100 transition-opacity duration-300 group-hover:scale-110 transform">
+                    {renderIcon(m.iconType)}
+                  </div>
                 </div>
-              </div>
 
-              {m.special && (
-                <div className="mb-4">
-                  <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest mb-2">Specialization</p>
-                  <span className="inline-block px-3 py-1 rounded-full border border-[#FFB800] text-[#FFB800] text-xs font-bold">
-                    {m.special}
-                  </span>
+                {/* Profile Image - Centered and Overlapping */}
+                <div className="absolute top-12 left-1/2 transform -translate-x-1/2">
+                  <img 
+                    src={getImageUrl(m.image)} 
+                    alt={m.name} 
+                    className="w-28 h-28 rounded-full border-4 border-white object-cover shadow-lg group-hover:border-[#FFB800] transition-colors duration-300" 
+                  />
                 </div>
-              )}
 
-              <div className="mb-4">
-                <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest mb-1">Experience</p>
-                <p className="text-[#001D3D] font-bold text-sm">{m.exp}</p>
-              </div>
+                {/* Card Body content below the image */}
+                <div className="pt-16 pb-6 px-6 flex flex-col flex-grow text-center">
+                  <h4 className="font-black text-[#001D3D] text-xl leading-tight">{m.name}</h4>
+                  <p className="text-[#FFB800] font-bold text-sm mb-5">{m.role}</p>
 
-              <div className="mb-4">
-                <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest mb-2">Key Skills</p>
-                <div className="flex flex-wrap gap-2">
-                  {m.skills.map((skill, si) => (
-                    <span key={si} className="bg-[#FFB800] text-black text-[10px] font-bold px-2 py-1 rounded">
-                      {skill}
-                    </span>
-                  ))}
+                  <div className="flex-grow flex flex-col justify-start text-left gap-4">
+                    
+                    {/* Experience & Specialization Banner */}
+                    <div className="flex justify-between items-center bg-[#FAFAFA] border border-gray-100 p-3 rounded-2xl text-sm shadow-inner">
+                      <div>
+                        <span className="text-gray-400 text-[9px] uppercase font-bold tracking-wider block mb-0.5">Experience</span>
+                        <span className="font-bold text-[#001D3D]">{m.experience}</span>
+                      </div>
+                      {m.specialization && (
+                        <div className="text-right border-l border-gray-200 pl-4">
+                          <span className="text-gray-400 text-[9px] uppercase font-bold tracking-wider block mb-0.5">Focus</span>
+                          <span className="font-bold text-[#001D3D] truncate max-w-[100px] block">{m.specialization}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Skills */}
+                    {m.skills && m.skills.length > 0 && (
+                      <div>
+                        <span className="text-gray-400 text-[10px] uppercase font-bold tracking-widest block mb-2">Key Skills</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {m.skills.map((skill, si) => (
+                            <span key={si} className="bg-[#FFB800]/10 text-[#001D3D] px-2.5 py-1 rounded-md text-[10px] font-bold border border-[#FFB800]/20">
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Certifications */}
+                    {m.certifications && m.certifications.length > 0 && (
+                      <div className="mt-auto">
+                        <span className="text-gray-400 text-[10px] uppercase font-bold tracking-widest block mb-2">Certifications</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {m.certifications.map((cert, ci) => (
+                            <span key={ci} className="bg-gray-100 text-gray-500 px-2.5 py-1 rounded-md text-[10px] font-bold border border-gray-200">
+                              {cert}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                  </div>
                 </div>
-              </div>
 
-              
-              <div>
-                <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest mb-2">Certifications</p>
-                <div className="flex flex-wrap gap-2">
-                  {m.certs.map((cert, ci) => (
-                    <span key={ci} className="bg-gray-100 text-gray-600 text-[10px] font-bold px-2 py-1 rounded">
-                      {cert}
-                    </span>
-                  ))}
-                </div>
               </div>
-
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
+
       </div>
     </section>
   );

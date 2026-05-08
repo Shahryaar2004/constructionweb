@@ -1,192 +1,278 @@
-import React from 'react';
+
+import React, { useState, useEffect, useRef } from 'react';
 import { 
-  Users, Calendar, DollarSign, MapPin, 
-  Clock, Building, ExternalLink, Home, Factory 
+  MapPin, Clock, DollarSign, Building, 
+  Home, Factory, X, CheckCircle2, ChevronLeft, ChevronRight, ArrowRight 
 } from 'lucide-react';
 
 const ExperiencePortfolio = () => {
-  const statsData = [
-    { icon: <Users size={20} />, value: "500+", label: "Total Projects" },
-    { icon: <Calendar size={20} />, value: "25+", label: "Years of Experience" },
-    { icon: <DollarSign size={20} />, value: "$500M+", label: "Project Value" },
-    { icon: <MapPin size={20} />, value: "50+", label: "Cities Served" }
-  ];
+  const [projects, setProjects] = useState([]);
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [isHovered, setIsHovered] = useState(false);
 
-  const projectsData = [
-    {
-      type: "Commercial",
-      year: "2023",
-      title: "Skyline Business Center",
-      desc: "A state-of-the-art 15-story office complex featuring sustainable design and smart building technology.",
-      location: "Downtown Metro",
-      value: "$ 12.5M",
-      duration: "18 months",
-      client: "Metro Development Corp",
-      highlights: ["LEED Gold Certified", "Smart Building Systems", "Energy Efficient Design"],
-      img: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=800"
-    },
-    {
-      type: "Residential",
-      year: "2022",
-      title: "Riverside Residential Complex",
-      desc: "Luxury residential complex with 120 units, featuring modern amenities and sustainable living spaces.",
-      location: "Riverside District",
-      value: "$ 8.2M",
-      duration: "12 months",
-      client: "Riverside Properties LLC",
-      highlights: ["120 Residential Units", "Community Amenities", "Sustainable Materials"],
-      img: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=800"
-    },
-    {
-      type: "Industrial",
-      year: "2023",
-      title: "TechCorp Manufacturing Plant",
-      desc: "Advanced manufacturing facility with automated systems and specialized equipment installations.",
-      location: "Industrial Zone",
-      value: "$ 15.6M",
-      duration: "24 months",
-      client: "TechCorp Industries",
-      highlights: ["Automated Systems", "Clean Room Facilities", "Advanced HVAC"],
-      img: "https://images.unsplash.com/photo-1581094288338-2314dddb7ece?auto=format&fit=crop&q=80&w=800"
-    },
-    {
-      type: "Renovation",
-      year: "2022",
-      title: "Heritage Mall Renovation",
-      desc: "Complete renovation of a historic shopping mall, preserving architectural integrity while modernizing facilities.",
-      location: "Heritage District",
-      value: "$ 6.3M",
-      duration: "10 months",
-      client: "Heritage Development Group",
-      highlights: ["Historic Preservation", "Modern Retail Spaces", "Accessibility Upgrades"],
-      img: "https://images.unsplash.com/photo-1504307651254-35680f356f90?auto=format&fit=crop&q=80&w=800"
-    }
-  ];
+  const sliderRef = useRef(null);
+  const animationRef = useRef(null);
 
-  const expertiseData = [
-    {
-      icon: <Home size={20} />,
-      title: "Residential",
-      desc: "Custom homes, apartments, and residential developments",
-      value: "200+"
-    },
-    {
-      icon: <Building size={20} />,
-      title: "Commercial",
-      desc: "Office buildings, retail spaces, and hospitality projects",
-      value: "180+"
-    },
-    {
-      icon: <Factory size={20} />,
-      title: "Industrial",
-      desc: "Manufacturing plants, warehouses, and specialized facilities",
-      value: "120+"
+  // Fetch live projects from the database
+  useEffect(() => {
+    const fetchProjects = async () => {
+      try {
+        const response = await fetch('http://localhost:5000/projects');
+        if (response.ok) {
+          const data = await response.json();
+          setProjects(data);
+        }
+      } catch (error) {
+        console.error('Error fetching projects:', error);
+      }
+    };
+
+    fetchProjects();
+  }, []);
+
+  // CONTINUOUS INFINITE SCROLL LOGIC
+  useEffect(() => {
+    const slider = sliderRef.current;
+    if (!slider || isHovered || projects.length === 0) return;
+
+    const scrollSpeed = 1;
+
+    const step = () => {
+      if (slider) {
+        slider.scrollLeft += scrollSpeed;
+        if (slider.scrollLeft >= slider.scrollWidth / 3) {
+          slider.scrollLeft = 0;
+        }
+      }
+      animationRef.current = requestAnimationFrame(step);
+    };
+
+    animationRef.current = requestAnimationFrame(step);
+
+    return () => cancelAnimationFrame(animationRef.current);
+  }, [isHovered, projects.length]);
+
+  const getImageUrl = (imagePath) => {
+    if (!imagePath) return 'https://via.placeholder.com/800x400?text=No+Image';
+    const cleanPath = imagePath.replace(/\\/g, '/');
+    return `http://localhost:5000/${cleanPath}`;
+  };
+
+  const scroll = (direction) => {
+    if (sliderRef.current) {
+      const scrollAmount = 400; 
+      const scrollTo = direction === 'left' ? sliderRef.current.scrollLeft - scrollAmount : sliderRef.current.scrollLeft + scrollAmount;
+      sliderRef.current.scrollTo({ left: scrollTo, behavior: 'smooth' });
     }
-  ];
+  };
+
+  const handleBackdropClick = (e) => {
+    if (e.target.id === 'modal-backdrop') {
+      setSelectedProject(null);
+    }
+  };
+
+
+
+  // Duplicate array 3 times for seamless infinite scroll
+  const infiniteProjects = [...projects, ...projects, ...projects];
 
   return (
-    <section className="py-20 px-6 bg-[#FAFAFA]">
-      <div className="max-w-6xl mx-auto">
+    <section className="py-24 px-6 bg-[#FAFAFA] relative overflow-hidden">
+      
+      <style>{`
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
+
+      <div className="max-w-7xl mx-auto">
         
-        <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-black text-[#001D3D] mb-4">Our Experience & Portfolio</h2>
-          <p className="text-gray-500 max-w-2xl mx-auto text-sm md:text-base">
-            Over two decades of building excellence across diverse sectors, delivering innovative solutions that exceed expectations.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-20">
-          {statsData.map((stat, idx) => (
-            <div key={idx} className="bg-white border border-gray-100 rounded-2xl p-6 flex flex-col items-center text-center shadow-sm">
-              <div className="bg-[#FFB800] text-black w-12 h-12 rounded-full flex items-center justify-center mb-4">
-                {stat.icon}
-              </div>
-              <h4 className="text-2xl font-black text-[#001D3D] mb-1">{stat.value}</h4>
-              <p className="text-xs text-gray-500 font-medium">{stat.label}</p>
-            </div>
-          ))}
-        </div>
-
-        <h3 className="text-2xl font-black text-[#001D3D] text-center mb-10">Featured Projects</h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-20">
-          {projectsData.map((project, idx) => (
-            <div key={idx} className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm flex flex-col">
-              
-              <div className="relative h-56 w-full">
-                <img src={project.img} alt={project.title} className="w-full h-full object-cover" />
-                <div className="absolute top-4 left-4 bg-[#FFB800] text-black text-[10px] font-bold px-3 py-1 rounded">
-                  {project.type}
-                </div>
-                <div className="absolute top-4 right-4 bg-white text-black text-[10px] font-bold px-3 py-1 rounded shadow-sm">
-                  {project.year}
-                </div>
-              </div>
-
-              <div className="p-8 flex flex-col grow">
-                <h4 className="text-xl font-bold text-[#001D3D] mb-2">{project.title}</h4>
-                <p className="text-sm text-gray-500 mb-6 leading-relaxed">
-                  {project.desc}
-                </p>
-
-                <div className="grid grid-cols-2 gap-y-3 mb-6">
-                  <div className="flex items-center gap-2 text-xs text-gray-500">
-                    <MapPin size={14} className="text-gray-400" /> {project.location}
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-gray-500">
-                    <DollarSign size={14} className="text-gray-400" /> {project.value}
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-gray-500">
-                    <Clock size={14} className="text-gray-400" /> {project.duration}
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-gray-500">
-                    <Building size={14} className="text-gray-400" /> {project.client}
-                  </div>
-                </div>
-
-                <div className="mb-8">
-                  <p className="text-xs font-semibold text-[#001D3D] mb-3">Key Highlights:</p>
-                  <div className="flex flex-wrap gap-2">
-                    {project.highlights.map((highlight, hIdx) => (
-                      <span key={hIdx} className="border border-gray-200 text-gray-500 text-[10px] font-medium px-2 py-1 rounded">
-                        {highlight}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <button className="mt-auto w-full border border-gray-200 text-[#001D3D] text-xs font-bold py-3 rounded-lg flex items-center justify-center gap-2 hover:bg-gray-50 transition-colors">
-                  View Project Details <ExternalLink size={14} />
-                </button>
-              </div>
-
-            </div>
-          ))}
-        </div>
-
-        <div className="bg-white border border-gray-100 rounded-3xl p-10 md:p-12 shadow-sm">
-          <h3 className="text-2xl font-black text-[#001D3D] text-center mb-12">Industry Expertise</h3>
+        {/* Header Section & Slider Controls */}
+        <div className="flex flex-col md:flex-row justify-between items-end mb-14 gap-6">
+          <div className="max-w-2xl">
+            <h2 className="text-4xl md:text-5xl font-black text-[#001D3D] mb-4 tracking-tight">Featured Projects</h2>
+            <p className="text-gray-500 text-base leading-relaxed">
+              Over two decades of building excellence across diverse sectors, delivering innovative solutions that exceed expectations.
+            </p>
+          </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 text-center">
-            {expertiseData.map((item, idx) => (
-              <div key={idx} className="flex flex-col items-center px-4">
-                <div className="bg-[#FFB800] text-black w-12 h-12 rounded-full flex items-center justify-center mb-4">
-                  {item.icon}
+          
+        </div>
+
+        {/* SLIDER WRAPPER (WITH FADE MASKS) */}
+        <div 
+          className="relative w-full"
+          style={{
+            WebkitMaskImage: 'linear-gradient(to right, transparent, black 100px, black calc(100% - 100px), transparent)',
+            maskImage: 'linear-gradient(to right, transparent, black 100px, black calc(100% - 100px), transparent)'
+          }}
+        >
+          <div 
+            ref={sliderRef}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+            className="flex overflow-x-auto gap-6 pb-12 pt-4 hide-scrollbar"
+          >
+            {projects.length === 0 && (
+              <div className="w-full text-center py-20 text-gray-400 font-medium">Loading portfolio...</div>
+            )}
+
+            {infiniteProjects.map((project, index) => (
+              <div 
+                key={index} 
+                onClick={() => setSelectedProject(project)}
+                className="w-[320px] md:w-[350px] h-[450px] flex-shrink-0 bg-white rounded-[2rem] p-4 border border-gray-100 shadow-md hover:shadow-2xl transition-all duration-500 group flex flex-col relative cursor-pointer transform hover:-translate-y-2"
+              >
+                {/* Image Container */}
+                <div className="relative h-56 w-full rounded-2xl overflow-hidden mb-6 shadow-inner">
+                  <img 
+                    src={getImageUrl(project.image)} 
+                    alt={project.title} 
+                    className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700 ease-out" 
+                  />
+                  <div className="absolute inset-0 bg-[#001D3D]/10 group-hover:bg-transparent transition-colors duration-500"></div>
+                  
+                  {/* Floating Badges */}
+                  <div className="absolute top-4 left-4 flex gap-2">
+                    {project.type && (
+                      <div className="bg-[#FFB800] text-black text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-md transform -translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 ease-out">
+                        {project.type}
+                      </div>
+                    )}
+                    {project.year && (
+                      <div className="bg-white text-black text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-md transform -translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 ease-out delay-75">
+                        {project.year}
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <h5 className="font-bold text-[#001D3D] text-base mb-2">{item.title}</h5>
-                <p className="text-xs text-gray-500 leading-relaxed mb-4">
-                  {item.desc}
-                </p>
-                <div>
-                  <p className="text-2xl font-black text-[#FFB800]">{item.value}</p>
-                  <p className="text-[10px] text-gray-400 font-bold uppercase mt-1">Projects Completed</p>
+
+                {/* Card Content Base */}
+                <div className="px-3 flex flex-col flex-grow">
+                  <h3 className="text-xl font-bold text-[#001D3D] mb-3 group-hover:text-[#FFB800] transition-colors duration-300">
+                    {project.title}
+                  </h3>
+                  
+                  <p className="text-gray-500 text-sm line-clamp-2 mb-4 opacity-80 group-hover:opacity-100 transition-opacity duration-300 leading-relaxed">
+                    {project.description}
+                  </p>
+
+                  <div className="mt-auto pt-4 border-t border-gray-50 flex justify-between items-center">
+                    <span className="text-xs text-gray-400 font-medium flex items-center gap-1">
+                      <MapPin size={12} /> {project.location || 'Various'}
+                    </span>
+                    <button className="flex items-center gap-1 text-[#001D3D] font-bold text-xs group-hover:text-[#FFB800] transition-colors duration-300 uppercase tracking-wider">
+                      View Project 
+                      <ArrowRight size={14} className="transform group-hover:translate-x-1 transition-transform duration-300" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
+       
+
       </div>
+
+      {/* MODAL / POP-UP SECTION */}
+      {selectedProject && (
+        <div 
+          id="modal-backdrop"
+          onClick={handleBackdropClick}
+          className="fixed inset-0 z-50 bg-[#001D3D]/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 transition-opacity duration-300"
+        >
+          <div className="bg-white rounded-3xl overflow-hidden w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl animate-in fade-in zoom-in duration-300">
+            
+            {/* Modal Header/Image */}
+            <div className="relative h-72 md:h-80 w-full shrink-0">
+              <img 
+                src={getImageUrl(selectedProject.image)} 
+                alt={selectedProject.title} 
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#001D3D] via-[#001D3D]/70 to-transparent"></div>
+              
+              <button 
+                onClick={() => setSelectedProject(null)}
+                className="absolute top-4 right-4 bg-white/10 hover:bg-[#FFB800] text-white hover:text-black p-2.5 rounded-full backdrop-blur-md transition-all duration-300"
+              >
+                <X size={20} />
+              </button>
+
+              <div className="absolute bottom-8 left-8 right-8 text-white flex flex-col justify-end">
+                <div className="flex gap-2 mb-3">
+                   {selectedProject.type && (
+                     <span className="bg-[#FFB800] text-black text-xs font-bold px-3 py-1 rounded-md">{selectedProject.type}</span>
+                   )}
+                   {selectedProject.year && (
+                     <span className="bg-white/20 backdrop-blur text-white text-xs font-bold px-3 py-1 rounded-md">{selectedProject.year}</span>
+                   )}
+                </div>
+                <h2 className="text-3xl md:text-5xl font-black tracking-tight leading-tight">{selectedProject.title}</h2>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-8 overflow-y-auto">
+              
+              {/* Metadata Grid */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10 bg-[#FAFAFA] p-6 rounded-2xl border border-gray-100">
+                <div className="flex flex-col">
+                  <span className="text-[10px] text-gray-400 font-bold uppercase mb-1 flex items-center gap-1"><MapPin size={12}/> Location</span>
+                  <span className="text-sm font-semibold text-[#001D3D] truncate">{selectedProject.location || 'N/A'}</span>
+                </div>
+                <div className="flex flex-col border-l border-gray-200 pl-4">
+                  <span className="text-[10px] text-gray-400 font-bold uppercase mb-1 flex items-center gap-1"><DollarSign size={12}/> Value</span>
+                  <span className="text-sm font-semibold text-[#001D3D] truncate">{selectedProject.value || 'N/A'}</span>
+                </div>
+                <div className="flex flex-col md:border-l border-gray-200 md:pl-4">
+                  <span className="text-[10px] text-gray-400 font-bold uppercase mb-1 flex items-center gap-1"><Clock size={12}/> Duration</span>
+                  <span className="text-sm font-semibold text-[#001D3D] truncate">{selectedProject.duration || 'N/A'}</span>
+                </div>
+                <div className="flex flex-col border-l border-gray-200 pl-4">
+                  <span className="text-[10px] text-gray-400 font-bold uppercase mb-1 flex items-center gap-1"><Building size={12}/> Client</span>
+                  <span className="text-sm font-semibold text-[#001D3D] truncate">{selectedProject.client || 'N/A'}</span>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="mb-10">
+                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Project Details</h4>
+                <p className="text-gray-600 leading-relaxed text-lg">
+                  {selectedProject.description}
+                </p>
+              </div>
+
+              {/* Highlights */}
+              {selectedProject.highlights && selectedProject.highlights.length > 0 && (
+                <div className="mb-6">
+                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-5">Key Highlights</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {selectedProject.highlights.map((highlight, i) => (
+                      <div key={i} className="flex items-start gap-3 bg-[#FAFAFA] p-4 rounded-2xl border border-gray-100">
+                        <CheckCircle2 size={20} className="text-[#FFB800] shrink-0" />
+                        <span className="text-sm text-[#001D3D] font-bold">{highlight}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              <div className="mt-10 pt-6 border-t border-gray-100 text-right">
+                <button 
+                  onClick={() => setSelectedProject(null)}
+                  className="bg-gray-100 hover:bg-gray-200 text-[#001D3D] font-bold py-3 px-8 rounded-xl transition-colors"
+                >
+                  Close Portfolio
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      )}
     </section>
   );
 };

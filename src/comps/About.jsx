@@ -25,7 +25,7 @@ const About = () => {
 
           <div className="absolute -bottom-10 -right-10 z-20 bg-[#001D3D] text-white p-8 rounded-2xl shadow-xl hidden md:block">
             <div className="flex items-center gap-4">
-              <span className="text-[#FFB800] text-5xl font-black">25+</span>
+              <span className="text-[#FFB800] text-5xl font-black">17+</span>
               <div className="leading-tight">
                 <p className="font-bold text-lg uppercase">Years of</p>
                 <p className="text-gray-400">Experience</p>
@@ -64,14 +64,17 @@ const About = () => {
           <hr className="my-4 border-gray-100" />
 
           <div className="flex items-center gap-6">
-            <button className="bg-[#001D3D] hover:bg-[#FFB800] hover:text-black text-white font-bold py-4 px-10 rounded-xl transition-all duration-300">
-              Learn More
-            </button>
+            <a 
+  href="#quote" 
+  className="bg-[#001D3D] hover:bg-[#FFB800] hover:text-black text-white font-bold py-4 px-10 rounded-xl transition-all duration-300 inline-block text-center"
+>
+  Learn More
+</a>
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center text-[#FFB800]">
                 <ShieldCheck size={28} />
               </div>
-              <p className="text-sm font-bold text-[#001D3D]">Certified & Licensed<br/><span className="text-gray-400 font-normal underline cursor-pointer">View Docs</span></p>
+              <p className="text-sm font-bold text-[#001D3D]">Certified & Licensed<br/><span className="text-gray-400 font-normal underline cursor-pointer"></span></p>
             </div>
           </div>
         </div>
